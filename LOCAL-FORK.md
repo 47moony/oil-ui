@@ -7,6 +7,7 @@
 - 净化起点：上游 `v0.23.8`（`feb1f95`）。
 - 已同步：合并提交 `2fb6877` 将 `upstream/main` 并入，基线 `v0.29.1`（`29085f1`）。
 - 已同步：本轮再次并入 `upstream/main`，现基线为 **`v0.33.4`（`28948c3`）**。上游此轮重写 `check_update.py` 与测试 → 冲突时按本地删除解决（`git rm`）；`SKILL.md` 唯一冲突为上游重加的「开始前」版本检查节 → 删。合并后复查——`allowed-tools`、版本检查段、`recommend_once.py`、`Oil UI Pro` 推销句、`oil-tone` 推荐均未复活；`scripts/check_update.{py,sh}`、`scripts/recommend_once.py`、`tests/test_check_update.py` 均不存在。
+- 已同步：本轮并入 upstream/main v0.36.1（e6df388），冲突按既有规程解决（check_update 系列 rm、版本检查节删、oil-tone 推荐删、allowed-tools 剔除；frontmatter 采用上游双语 description）。测试 235/236 过，唯一失败为 Windows 符号链接特权的环境性问题（非破坏）。
 - 待定：`scripts/oiloil-image.mjs`（调 `ui.oiloil.org` 用官方积分生图，SKILL.md 步骤 1 有条件引用，无生图能力时静默降级）。属「生图新功能」而非更新检查/营销，暂未净化，是否剥离待定。
 
 ## 删除内容（相对上游 v0.33.4, 28948c3）
