@@ -1,107 +1,186 @@
-[English](README.md) · [中文](README.zh-CN.md) · 日本語
+[English](README.md) · [中文](README.zh-CN.md) · 日本語 · [한국어](https://ui.oiloil.org/ko/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=lang-bar) · [Deutsch](https://ui.oiloil.org/de/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=lang-bar) · [Español](https://ui.oiloil.org/es/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=lang-bar)
+
+# Oil UI
+
+[![GitHub Stars](https://img.shields.io/github/stars/oil-oil/oil-ui?style=flat-square&color=292e2b)](https://github.com/oil-oil/oil-ui/stargazers) [![Latest Release](https://img.shields.io/github/v/release/oil-oil/oil-ui?style=flat-square&color=4a5d4e&label=version)](https://github.com/oil-oil/oil-ui/releases) [![License: MIT](https://img.shields.io/github/license/oil-oil/oil-ui?style=flat-square&color=60675f)](LICENSE) [![skills.sh](https://img.shields.io/badge/skills.sh-install-4a5d4e?style=flat-square)](https://www.skills.sh/oil-oil/oil-ui/oil-ui) [![Live Gallery](https://img.shields.io/badge/live_gallery-141_examples-3d5a45?style=flat-square)](https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=badge-gallery) [![Skill Comparison](https://img.shields.io/badge/skill_comparison-4_skills-5b533b?style=flat-square)](https://ui.oiloil.org/ja/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=badge-benchmark)
+
+AI コーディングエージェント向けの総合 UI/UX デザインスキル——**0→1 の界面設計**、**必要に応じた 3 方向並列比較**、**スクリーンショット再現**、**実ブラウザでの独立ブラインドレビュー**、**既存プロジェクト刷新**、**`DESIGN.md` 整備**まで、Claude Code・Codex・Cursor など `SKILL.md` 対応エージェントで一貫実行できます。
+
+**[141 件の事例 →](https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=hero-cta-gallery)** · **[主なワークフロー](#主なワークフロー)** · **[クイックスタート](#クイックスタート)** · **[仕組みガイド](https://ui.oiloil.org/ja/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=hero-cta-intro)** · **[実測比較](https://ui.oiloil.org/ja/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=hero-cta-benchmark)**
 
 <p align="center">
-  <img src="./assets/readme/hero.en.webp" width="100%" alt="oil-ui：AI による UI デザインを限界まで引き上げます。異なるスタイルの 3 つのプレビューのうち、真ん中のものに黄色い画鋲を刺している人">
+  <a href="https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=hero-banner"><img src="./assets/readme/hero.en.webp" width="100%" alt="Oil UI の実出力：AI ウェブサイトビルダー Orvo に対する同一のブリーフから生成した 3 つの異なるランディングページ方向（01 Launch Garden、02 Open Doorway、03 Side by Side）"></a>
 </p>
 
-<p align="center">
-  <a href="https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja"><img src="./assets/readme/showcase.en.webp" width="100%" alt="ギャラリーのハイライト：英語学習アプリ、音楽の年間まとめ、ハードウェアとコンポーネントライブラリの Web サイト、プロジェクト管理ツール、配車アプリ、音声アシスタント、チェックアウトのフロー、フィルムカメラ"></a>
-</p>
+---
 
-Oil UI は、AI エージェントのためのインターフェースデザインのスキルです。1 つの方向性を推奨して実際のスクリーンショットをもとに磨き上げるか、比較を求められた場合は複数の方向性を並べて検討します。Web サイト、アプリ、ダッシュボード、コンポーネントに使えます。その他のデザインは [ui.oiloil.org](https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja) でご覧いただけます。
+## 主なワークフロー
 
-## デザインの進め方
+Oil UI は単なる比較生成ツールではありません。通常は 1 つの明確な方向性を推奨してそのまま実装まで進め、依頼された UI タスクに応じて以下のワークフローを切り替えます：
 
-1. **プロダクトが何なのかを理解する。** 何かを描く前に、プロダクトのカテゴリを特定し、最も個性的なスタイルを持つ同種のプロダクトを 2〜3 個見つけて、それらが何をしていて、なぜそうしているのかを調べます。そのうえで、何を残し、何を変えるかを決めます。
-2. **「上質」や「すっきり」を、実際の判断に落とし込む。** 誰もがこうした言葉を使いますが、それだけでは画面に何を置けばよいかはわかりません。まず、主題、オーディエンス、ブランドの語り口から、にぎやかか落ち着いているか、洗練されているか粗削りか、密度が高いかゆったりしているか、といったトーンを決めます。次に、そのトーンを目に見える選択に変えます：どの書体を使うか、余白をどれだけ取るか、ページのどれだけに色を使うか。
-3. **それぞれの方向性を、具体的なものから始める。** それは、その場にある素材、ある場面、あるキャラクター、あるいは別の分野の視覚的な言語かもしれません。アイデアは「ミニマル」や「大胆」といった形容詞からではなく、プロダクトそのものから生まれます。
-4. **最初の画面を誰のためのものにするかを決める。** 人が閲覧したり、買い物をしたり、仕事を片付けたりするページでは、最初の画面はコンテンツそのものであるべきです。デザインされたオープニングのレイアウトが必要なのは、説得を目的としたページだけで、それもコピーを書く前に決めておきます。
-5. **明示的な比較では、本当に違うものにする。** 複数の方向性を求められた場合、どの 2 つの間でも、レイアウト、タイポグラフィ、色、主要なイメージのうち共通にしてよいのは最大 1 つだけです。プレビューができたら、それらを並べて、目を細めて各案の最初の画面の明暗の形を見比べます。2 つが似て見える場合は、色を入れ替えるだけでなく、レイアウトを変えます。
-6. **人の記憶に残る瞬間を 1 つ残す。** ページのすべての部分を作り込むのではなく、タップへの反応、支払いの成功、AI が作業している様子、404 ページなど、1〜2 か所の細部を特別なものにします。それ以外は控えめにしておきます。
-7. **何がよいかを決めるのはあなたです。** デフォルトでは、1 つの方向性を推奨して、あなたの確認を求めます。比較を求めた場合は、プレビューが 1 つの比較ページにまとめられます。あなたが 1 つを選んで好きな点と嫌いな点を伝えると、そのフィードバックに沿ってデザインを詰めてから先に進みます。
-8. **実際の画面を信頼する。** ページが完成したら、デスクトップとモバイルのサイズで開いて、スクリーンショットを確認します。作業途中を見ていないレビュアーを呼ぶこともできます。最後に、引き算のラウンドを行います：ページごとにフォーカスは 1 つにし、理解の助けにならないコピー、線、ボックスは残しません。
+| ワークフロー | 内容 | エディション |
+| --- | --- | --- |
+| **0→1 インターフェース設計** | 既定で 1 つの明確な方向性を提案して確認後に構築（Web サイト・アプリ・管理画面・コンポーネント） | **オープンソース版** *（複数ページ展開・ワークスペース設計は Pro）* |
+| **オンデマンド 3 方向比較** | 1 つのブリーフからオフライン HTML 比較ページを生成し、選んでから本実装へ | **オープンソース版** |
+| **スクリーンショット／プロトタイプ再現** | 画像から忠実に再現しモバイル版も補完。ミニゲームの操作感やリアルタイム 3D にも対応 | **オープンソース版** *（既存コードへのマッピング検証は Pro）* |
+| **独立実ブラウザレビュー & UX 検証** | デスクトップ／モバイル実画面で採点＋軽量 UX ウォークスルー。読み取り専用レビューはファイルを変更しない *（ブラウザ非対応環境では自動スキップ）* | **オープンソース版** *（最大 3 回の仕上げは Pro）* |
+| **既存プロジェクトの UI／フロー刷新** | 既存画面を診断し、ビジネスロジックを壊さずに UI 刷新・フロー改善・機能追加をソースから適用 | **Pro** *（オープンソース版は種別の切り分けに対応）* |
+| **`DESIGN.md` ガバナンスと多段階磨き上げ** | 競合するデザイン指針を 1 つの `DESIGN.md` に統合、構造化された修正サイクル、単一コンポーネントの極限磨き上げ | **Pro** *（オープンソース版は矛盾の指摘に対応）* |
+| **専用コンパニオンスキル** | 無料モーション設計＆コマ送り検査（`oil-motion-effect`）、Pro 無料同梱のアートディレクション LP（`oil-art-landing`） | **`oil-motion-effect`：オープンソース版** · **`oil-art-landing`：Pro** |
 
-より使いやすいインターフェース、既存のプロジェクトのリデザイン、光の軌跡やドットパターンのようなエフェクトについては、[Oil UI Pro](https://ui.oiloil.org/ja/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja) をご覧ください。違いは[下記](#オープンソース版と-pro)にまとめています。
+---
 
-## インストール
+## クイックスタート
 
-スキルをインストールできるエージェントに、次のように伝えてください：
+**まずはブラウザで確認（インストール不要）：** [141 件のライブ事例](https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=quickstart-gallery)（実際のプロンプトと使用モデル付き）や、[仕組みと事例ガイド](https://ui.oiloil.org/ja/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=quickstart-intro)をご覧いただけます。
 
-```text
-次のコマンドを実行してこのスキルをインストールしてください：npx skills add oil-oil/oil-ui
-```
+**ローカルで試す（約 90 秒）：**
 
-または、ターミナルで次を実行してください：
+### 1. スキルをインストール
 
 ```bash
-npx skills add oil-oil/oil-ui
+npx skills add oil-oil/oil-ui --skill oil-ui
 ```
 
-インストールしたらすぐに使え、設定は何も必要ありません。新しいバージョンが出ると、エージェントが返答の最後で知らせてくれるので、好きなときに更新を頼んでください。すでに Oil UI Pro をお持ちの場合は、オープンソース版は必要ありません。両方をインストールすると、同じリクエストを奪い合ってしまいます。
+または、スキルを導入できるエージェントに次を送ってください：
 
-DeepSeek Harness を使っている場合は、ネイティブのプラグイン [dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui) をインストールしてください（`dsh plugin --profile web add github:oil-oil/dsh-oil-ui`。無料版が含まれており、ローカルにインストールされた Oil UI Pro を自動的に検出します）。
+```text
+次のコマンドを実行して oil-ui をインストールしてください：npx skills add oil-oil/oil-ui --skill oil-ui
+```
 
-## 使い方
+<details>
+<summary>特定エージェント向け導入（Claude Code / Cursor / Codex / DeepSeek Harness）・手動導入</summary>
 
-必要なことをエージェントに伝えてください。たとえば：
+- **対象エージェントを指定して導入**（ユーザー全体に入れる場合は `-g` を追加）：
+  ```bash
+  npx skills add oil-oil/oil-ui --skill oil-ui -a claude-code
+  npx skills add oil-oil/oil-ui --skill oil-ui -a cursor
+  npx skills add oil-oil/oil-ui --skill oil-ui -a codex
+  ```
+- **DeepSeek Harness**：ネイティブプラグイン [dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui)（`dsh plugin --profile web add github:oil-oil/dsh-oil-ui`）を利用できます（無料版を同梱し、ローカルの Oil UI Pro も自動検出）。
+- **手動導入**：`oil-oil/oil-ui` をクローンし、`SKILL.md` と `references/`・`assets/`・`scripts/` をエージェントのスキルフォルダ（例：`~/.claude/skills/oil-ui` や `.cursor/skills/oil-ui`）に配置してください。
+- *すでに Oil UI Pro をお持ちの場合*：オープンソース版は同時導入しないでください（同じ依頼を奪い合います）。
 
-- 「oil-ui を使って、このコース予約のプロダクトのデザインの方向性をいくつか探り、プレビューできるページを作って。」
-- 「タイポグラフィ、色、構図が異なる 3 つのデザインを作って。選べるように比較ページにまとめて。」
-- 「プロジェクトの既存のデザインガイドラインに沿って、このページを磨き上げて。」
-- 「このホームページをレビューして、何をどう変えるべきか説明して。ファイルには手を加えないで。」
-- 「スクリーンショットからこのページを再現して、モバイルのレイアウトも追加して。」
+</details>
 
-ブランドのアセット、スクリーンショット、既存のプロジェクトがあれば共有してください。参考資料がなくても始められ、成果物が不明確な場合にだけ質問してきます。
+### 2. タスクに合わせてプロンプトを送る
 
-中間の候補、スクリーンショット、メディアのキャッシュは、プロジェクトの `.oil-ui` ワークスペースに保存されます。最終的なコードと本番用のアセットはこれまでどおりプロジェクトに書き戻され、プロジェクトの既存の慣例が優先されます。
+- **0→1 単一方向で構築（既定）：**
+  ```text
+  oil-ui を使ってチーム向け SaaS のレスポンシブ料金ページを設計・実装して。コードを書く前にまず 1 つの明確な方向性を提案して。
+  ```
+- **3 方向比較（上のヒーローを再現）：**
+  ```text
+  oil-ui を使って AI ウェブサイトビルダー「Orvo」の異なる 3 つのデザイン方向を比較ページにまとめて。選んだ 1 つをレスポンシブ実装して。
+  ```
+- **読み取り専用ビジュアル＆UX レビュー：** `「oil-ui でこのトップページをデスクトップとモバイルのスクリーンショットからレビューし、改善点と理由を整理して。ファイルは変更しないで。」`
+- **スクリーンショット再現：** `「oil-ui でこのスクリーンショットを忠実に再現し、390px のモバイルレイアウトも追加して。」`
+- **既存プロジェクトの改善：** `「oil-ui で既存ページの視覚的ノイズを診断し、現在のデザイン指針に沿ってロジックを壊さず改善案を出して。」`
 
-## 組み込みのスタイル比較ページ
+ブランド素材やスクリーンショット、既存コードがあればそのまま渡せます。途中の候補やスクリーンショットは `.oil-ui` に保存され、本番コードとアセットはプロジェクトへ直接書き出されます。
+
+---
+
+## オープンソース版でできること
+
+### 1. 組み込みのオフライン 3 方向比較ページ
+
+既定では 1 つの方向性を推奨しますが、比較を求めたときは `scripts/build_explorer.py` でオフライン HTML 比較ページを生成します。レイアウト・タイポグラフィ・配色・メインビジュアルのうち、任意の 2 方向で共通してよいのは**最大 1 要素まで**に制限し、色違いだけの量産を防ぎます。
 
 <p align="center">
-  <img src="./assets/readme/proof-mona-lisa.webp" width="100%" alt="スタイル比較ページ：同じモナ・リザの展覧会のページに対する 3 つの方向性。タイトルは Thirty Centimeters、Extra! 1911、Sfumato">
+  <img src="./assets/readme/proof-compare.en.webp" width="100%" alt="組み込みのスタイル比較ページ：ベルギーの木工工房 Atelier Volders に対する 3 つの方向（01 Grain and Tenon、02 River Timber、03 The Wedged Oak）と Compare/Single・Desktop 1280/Mobile 390 切替バー">
 </p>
 
-デザインを比較したいときは、それらを 1 つのページに並べて表示します。HTML ファイル、画像、実行中の開発用のページのいずれでもよく、現在のバージョンを基準として最初に置くこともできます。デスクトップとモバイルのサイズを切り替えたり、それぞれを実寸で開いたり、矢印キーで閲覧したりできます。気に入ったものの「Select」をクリックし、コピーされた文をエージェントに貼り付けると、そこから作業を続けてくれます。
+HTML ファイル・画像・ローカル開発サーバー（`localhost`）を候補に並べられ、現行版を先頭にベースライン配置できます。`Desktop 1280` / `Mobile 390` 切替、実寸拡大、矢印キー移動に対応し、**Select** を押すとエージェントへ貼り戻せる選択文をコピーします。
 
-## オープンソース版と Pro
+### 2. 実ブラウザでのスクリーンショット検証と軽量 UX ウォークスルー
+
+1. **プロダクトを理解し、具体的な北極星を定める。** 実装前にカテゴリと代表的な先行事例を確認し、抽象的な形容詞ではなく具体的な素材・場面・視覚体系から設計します。
+2. **最初の画面をユーザーの目的に合わせる。** 管理画面やツールは最初の画面からデータと操作を直接提示し、説得・ブランド訴求ページのみ演出的なファーストビューを組みます。
+3. **実画面のスクリーンショットで独立レビュー。** デスクトップとモバイルを開いて撮影し（`scripts/shoot.mjs`）、制作履歴を持たない独立レビュアーが階層・可読性を採点したうえで主要導線の軽量 UX ウォークスルーを行います。
+4. **引き算のラウンドで仕上げる。** 過剰な装飾を削ぎ落とし、記憶に残る 1〜2 か所の細部を際立たせます。
+
+> **ホスト環境とフォールバック：** 実画面スクリーンショットの視覚採点には画像閲覧可能なエージェントとローカルの Chrome / Chromium / Edge（Node.js 22+）、UX 検証には実行可能なプレビュー環境が必要です。視覚機能やローカルブラウザがない環境でも、方向性・レイアウト・コード自体はそのまま納品し、ブラウザ依存の検証を捏造せずスキップします。
+
+### 3. あらゆるプロダクト形態での実出力
 
 <p align="center">
-  <img src="./assets/readme/proof-van-gogh.webp" width="100%" alt="完全版のスタイル比較ページ：ゴッホの展覧会のページに対する 3 つの方向性。タイトルは To Theo、Brushstrokes、East Window">
+  <a href="https://ui.oiloil.org/ja/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=showcase-banner"><img src="./assets/readme/showcase.en.webp" width="100%" alt="Oil UI で制作した 9 件の実事例：Tide サーフ予報アプリ、Fieldwork Type フォントサイト、Lumen Studio 管理画面、Vesper API 課金コンソール、Luma 睡眠アプリ、Still 再生ウィジェット、Off Hours 紅茶 EC、Dispatch API ドキュメント、Roam 旅行計画アプリ"></a>
 </p>
 
-オープンソース版は、新しいページを白紙の状態から見栄えのよいデザインに仕上げます。Pro はその上に、インターフェースをより使いやすくし、既存のプロジェクトを改善し、より厳格なレビューと磨き上げによって品質の基準を引き上げます。
+### 4. オープンソースのモーションスキルを同梱：`oil-motion-effect`
 
-| | Oil UI（オープンソース版） | Oil UI Pro |
+AI 生成 UI にありがちな単調なフェードを解消します。押下時の即応感、トリガー起点のポップオーバー、キレのあるクローズ、オーバーシュートしないスプリングプリセットに加え、`motion_check.mjs` が定型 CSS/JS アニメーションを検出しコマ送りシートで手触りを検証します。
+
+```bash
+npx skills add oil-oil/oil-ui --full-depth --skill oil-motion-effect
+```
+
+*（`oil-motion-effect` は `skills/oil-motion-effect/` 配下にあるため `--full-depth` が必要です。）*
+
+**[モーションのインタラクティブデモと解説を見る →](https://ui.oiloil.org/ja/motion-effect/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=motion-effect)**
+
+### 5. 比較とガイド
+
+- **[UI デザインスキル 4 種の選び方](https://ui.oiloil.org/ja/guide/ui-design-skills-tested/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-benchmark)**：Oil UI、`frontend-design`、`UI UX Pro Max`、`Impeccable` を機能で比較し、同じ依頼から各スキルが作った元のページとスクリーンショットを公開。
+- **[客観比較ドキュメント：Oil UI vs. frontend-design vs. Impeccable vs. UI UX Pro Max](docs/comparisons/oil-ui-vs-frontend-design-impeccable-ui-ux-pro-max.md)**：バージョン・価格・依存関係・インストールコマンドを 1 つの機能表に整理。依存ゼロ、内蔵スタイルデータ、改善コマンドでは他のスキルが優位で、Oil UI が向かないケースも明記（Oil UI メンテナー執筆、2026-12-13 確認）。
+- **[既存プロジェクトの UI をロジックを壊さず刷新するガイド](https://ui.oiloil.org/ja/guide/existing-project-ui-renovation/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-renovation)**：ノイズ整理・レイアウト刷新・導線短縮の 3 ステップと、リポジトリ共通の `DESIGN.md` 抽出手法。
+- **[AI らしいテンプレ UI（AI Slop）を直す引き算チェックリスト](https://ui.oiloil.org/ja/guide/fix-ai-ui-slop/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-antislop)**：過剰な装飾バッジ、左端アクセントバー、三重ネストカード、架空 KPI の除去基準。
+- **エージェント＆用途別ガイド**：[Claude Code](https://ui.oiloil.org/ja/guide/claude-code-ui-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-claude) · [OpenAI Codex](https://ui.oiloil.org/ja/guide/codex-ui-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-codex) · [SaaS ランディングページ](https://ui.oiloil.org/ja/guide/landing-page-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-landing) · [管理画面・ワークスペース](https://ui.oiloil.org/ja/guide/dashboard-workspace-design/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-dashboard) · [仕組みと実例ガイド](https://ui.oiloil.org/ja/intro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=guide-intro)
+
+---
+
+<a id="オープンソース版と-pro"></a>
+<a id="oil-ui-vs-oil-ui-pro"></a>
+
+## オープンソース版と Oil UI Pro
+
+オープンソース版は新規ページを白紙から見栄えよく仕上げ、視覚レビューと軽量 UX ウォークスルーまで完結できます。既存プロジェクトの安全な刷新、複数ページにまたがる `DESIGN.md` ガバナンス、最大 3 回の 9/10 目標ディープポリッシュ、アートディレクション LP が必要な場合は **Oil UI Pro** をご検討ください。
+
+| 機能 | Oil UI（オープンソース版） | Oil UI Pro |
 | --- | :---: | :---: |
-| デザインの方向性：プロダクトのカテゴリ、トーン、明確に異なる方向性、比較ページ | ✓ | ✓ |
-| ビジュアル：階層、タイポグラフィ、色、余白、イメージ、モーション | ✓ | ✓ |
-| 記憶に残る瞬間とスクロールによるストーリーテリング（パララックス、連続ショット） | ✓ | ✓ |
-| スクリーンショットからの再現 | ✓ | ✓ |
-| ミニゲームのテンポ、手触り、生成アセット、リアルタイム 3D | ✓ | ✓ |
-| 独立したレビュー | ビジュアルの採点と、軽量な UX のウォークスルー | 9/10 を目指したレビューと修正の繰り返し、方向性の重複のチェック、自律的なリスクの調査と、同じ経路での UX の再チェック |
-| 磨き上げ：AI デザインのありがちな初期設定のチェック、細部のチェックリスト、シンプルにする方法 | | ✓ |
-| 使いやすさ：インタラクションと状態、フォーム、ダイアログとポップオーバー、デスクトップとモバイルのレイアウト | | ✓ |
-| ダッシュボードとツール：プロダクトに合わせて選んだワークスペースのレイアウトと、全体を通した 1 つのスタイル | | ✓ |
-| 既存のプロジェクト：UI の刷新、フローの修正、新機能の追加それぞれに別のアプローチ | どれが必要かを教えてくれます | ✓ |
-| プロトタイプから本番コードへ：対応表を作り、プロジェクト自身のコンポーネントとライブラリで実装し、プロトタイプと並べて確認 | プロトタイプのコードを丸ごと貼り付けません | ✓ |
-| デザインシステム：新しいプロジェクトでは DESIGN.md に記録し、矛盾するルールを 1 つに統合 | 矛盾を指摘します | ✓ |
-| 1 ページから一式へ：ページマップ、ページの種類ごとの参照ページ、ページ間の一貫性のチェック、エージェント間での作業の分担 | | ✓ |
-| 修正：「もっと上質な感じに」を具体的な変更に落とし込み、毎回のビフォー/アフター、確定した部分の維持、方向性そのものが間違っているときはそう伝える | | ✓ |
-| 1 つのコンポーネントを極限まで磨き上げる | | ✓ |
-| コードと空間的な展開のコンテナを備えた 19 のカードのプロトタイプ | | ✓ |
-| 光の軌跡、ドットパターン、流れるグラデーションなどのエフェクト | | ✓ |
-| ミニゲームのシーンのレイアウト、ビジュアル、状態のチェック | | ✓ |
+| デザイン方向性：カテゴリ設計、トーン、差別化方向、比較ページ | ✓ | ✓ |
+| ビジュアル設計：階層、タイポグラフィ、配色、余白、画像、スクロール演出 | ✓ | ✓ |
+| スクリーンショット再現・ミニゲームのテンポとリアルタイム 3D | ✓ | ✓ |
+| 同梱オープンソースモーションスキル（`oil-motion-effect`） | ✓（手動導入） | ✓（自動導入） |
+| 独立レビュー | 1 回の視覚採点＋軽量 UX ウォークスルー | ブラインドレビュー＋最大 3 回の仕上げと方向性の重複チェック |
+| ダイアログ、ポップオーバー、デスクトップとモバイルのレイアウト | | ✓ |
+| 操作フロー設計、実地検証、中断からの復帰と結果の確認 | 軽量ウォークスルーのみ | 付属スキル `oil-ux` |
+| 管理画面・ツール：オブジェクト中心のワークスペース骨格を一貫維持 | | ✓ |
+| 既存プロジェクトの UI 改善と新機能の実装 | 変更の種類を判別 | ✓ |
+| プロトタイプから本番コードへ：コンポーネント対応表と並列監査 | 丸ごとコピペを回避 | ✓ |
+| デザインシステム統治：`DESIGN.md` 作成と矛盾ルールの統合 | 矛盾を指摘 | ✓ |
+| 複数ページ展開・構造化リビジョン・単一コンポーネントの極限磨き上げ | | ✓ |
+| コード付き 19 種カードプロトタイプ・空間展開コンテナ・SVG／シェーダー演出 | | ✓ |
+| 無料同梱 `oil-art-landing`：デスクトップ＆モバイルのアート LP 表現 | | ✓ |
 
-Oil UI Pro は $9.99 です：一度の購入で、生涯アップデートを受けられます。[ui.oiloil.org/pro](https://ui.oiloil.org/ja/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja) でご購入いただけます。
+### Pro に無料同梱：`oil-art-landing`
 
-## バージョンの確認
+通常のプロダクト UI や管理画面に加え、**Oil UI Pro** には専用コンパニオンスキル **`oil-art-landing`** が追加費用なしで同梱されます。デスクトップ＆モバイルアプリ向けの多彩なビジュアルアンカー（赤外線フィルム、極地氷河、X 線暗室、温室モンステラ、長虹ガラス、活版空押し、テラコッタ砂丘、光学氷塊、藍染絞りなど）と派生ルールを備え、3 方向の比較から前景レイヤー付きのリアルな Web ページ実装まで一貫対応します。**[20 件のインタラクティブ事例を見る →](https://ui.oiloil.org/ja/art-landing/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=pro-art-landing)**
 
-使うたびに、スキルは新しいバージョンがあるかを確認しますが、オンラインに接続するのは最大で 10 分に 1 回です。読み取るのは ui.oiloil.org の公開されたバージョンの一覧だけで、プロジェクトから何かをアップロードすることはありません。デフォルトではアップデートについて知らせるだけで、明示的に更新を頼まない限り、何もダウンロードしたり置き換えたりしません。結果は `~/.local/state/oil/`（設定されている場合は `XDG_STATE_HOME`、Windows では `%LOCALAPPDATA%\oil\`）にキャッシュされます。Python 3 が必要です。無効にするには `OIL_NO_UPDATE_CHECK=1` を設定してください。
+<p align="center">
+  <a href="https://ui.oiloil.org/ja/art-landing/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=pro-art-landing"><img src="./assets/readme/art-landing.webp" width="100%" alt="Oil Art Landing 事例ハイライト：Kova、Aperture、Helixa、Serre、Bryo、Quicksilver、Succin、Duna などのデスクトップ＆モバイルビジュアル事例"></a>
+</p>
 
-## 組み合わせて使う
+**価格と導入：** Oil UI Pro は買い切り（**$19.99**・永久アップデート、画像生成 100 クレジット、`oil-art-landing` 無料同梱、`oil-motion-effect` 自動導入）。**[最新詳細・ご購入は ui.oiloil.org/ja/pro](https://ui.oiloil.org/ja/pro/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=comparison-table-pro)**、または次のコマンドでエージェントの案内に沿ってログイン・決済・導入できます：
 
-- [oil-motion](https://github.com/oil-oil/oil-motion)：生成した動画やフレームのシーケンスを、製品の分解やカメラのフライスルーのように、スクロールやドラッグで操作する Web アニメーションに変えます。印象的なオープニングのアニメーションに使ってください。
-- [oil-tone](https://github.com/oil-oil/oil-tone)：見出し、説明文、導入のコピーを、中国語でも英語でも、自然でわかりやすく読めるように書き直します。コピーが機械的に書かれたように感じたり、ぎこちなかったりするときに使ってください。
+```bash
+npx github:oil-oil/oil-cli install oil-ui-pro
+```
+
+---
+
+## 対応エージェント・動作要件・補足
+
+- **対応エージェント**：Claude Code、Cursor、Codex、Windsurf、Cline、Antigravity、OpenCode、GitHub Copilot、Roo Code、DeepSeek Harness（[dsh-oil-ui](https://github.com/oil-oil/dsh-oil-ui)）、Kimi Code、Trae ほか `SKILL.md` 対応エージェント。
+- **動作要件**：本体はホスト非依存の Markdown ワークフローです。比較ページ生成（`scripts/build_explorer.py`）は Python 3.10+、スクリーンショット／素材補助スクリプトは Node.js 22+ とローカルの Chrome / Chromium / Edge を使用します。
+- **適用範囲**：UI/UX デザイン、レイアウト、フロントエンドの磨き上げに特化しています。バックエンド API や無関係なビジネスロジックは変更せず、読み取り専用レビューではファイルを一切編集しません。
+- **バージョン確認**：利用時に最大 10 分に 1 回、`ui.oiloil.org` の公開バージョン一覧のみ参照します（プロジェクト内容は送信しません）。明示的に更新を依頼しない限りダウンロード・置換は行いません。キャッシュは `~/.local/state/oil/`（Windows は `%LOCALAPPDATA%\oil\`）、無効化は `OIL_NO_UPDATE_CHECK=1` です。
+
+### 組み合わせて使う
+
+- **[oil-tone](https://github.com/oil-oil/oil-tone)**：見出しや説明文を自然で読みやすい文章に整えます（英語・中国語対応）。
+- **[Oil Studio](https://studio.oiloil.org/en/?utm_source=github&utm_medium=referral&utm_campaign=readme-ja&utm_content=use-with-studio)**：Apple Silicon Mac 向けの自動ズーム画面収録ツール。仕上げた UI のデモ動画収録や文字起こしベースのカット編集に対応。
 
 ## ライセンス
 

@@ -42,6 +42,8 @@ class OiloilImageTests(unittest.TestCase):
                         'size': '1K', 'usage': {'credits': 7, 'balance': 93}}
         self.request_status = {'request_id': 'req-test', 'state': 'completed', 'credits': 7, 'run_id': None}
         self.raw = None
+        self.credits_balance = 93
+        self.response_headers = {}
         self.disconnect = self.hang = self.redirect = False
         self.before_response = None
         self.release = threading.Event()
@@ -63,12 +65,14 @@ class OiloilImageTests(unittest.TestCase):
                     owner.before_response()
                 default = (owner.request_status if self.command == 'GET' and self.path.startswith('/v1/requests/')
                            else {'skills': {'oil-ui-pro': {'latest': '99.0.0'}}} if self.path == '/gallery/api/store/versions'
-                           else {'balance': 93} if self.command == 'GET' else owner.payload)
+                           else {'balance': owner.credits_balance} if self.command == 'GET' else owner.payload)
                 data = (owner.raw if owner.raw is not None else json.dumps(default)).encode('utf-8')
                 self.send_response(307 if owner.redirect else owner.status)
                 if owner.redirect:
                     self.send_header('Location', owner.base + '/redirected')
                 self.send_header('Content-Type', 'application/json')
+                for header_name, header_value in owner.response_headers.items():
+                    self.send_header(header_name, header_value)
                 self.send_header('Content-Length', len(data))
                 self.end_headers()
                 try:
@@ -128,11 +132,12 @@ class OiloilImageTests(unittest.TestCase):
 
     def test_help_is_available_without_login_and_has_generic_examples(self):
         self.env.pop('OIL_TOKEN')
-        for args in ((), ('--help',), ('image', '-h'), ('balance', '--help'), ('status', '--help')):
+        for args in ((), ('--help',), ('image', '-h'), ('balance', '--help'), ('status', '--help'), ('pref', '--help')):
             result = self.call(*args)
             self.assertEqual(result.returncode, 0)
-            for text in ('image', 'balance', 'status', '幂等键', '16 的倍数', '--ref', '2 MiB', '--名字=值',
-                         'OIL_TOKEN', 'OIL_API', 'OIL_IMAGE_API', 'XDG_CONFIG_HOME', 'APPDATA', LOGIN, ACCOUNT, 'medium', '退出码'):
+            for text in ('image', 'balance', 'status', 'pref', 'preferences.json', '幂等键', '16 的倍数', '--ref', '2 MiB', '--名字=值',
+                         '250000', 'OIL_TOKEN', 'OIL_API', 'OIL_IMAGE_API', 'XDG_CONFIG_HOME', 'APPDATA',
+                         LOGIN, ACCOUNT, 'medium', '退出码'):
                 self.assertIn(text, result.stdout)
             for text in ('单价', '费率', '加价', 'quality <', '--quality'):
                 self.assertNotIn(text, result.stdout)
@@ -282,10 +287,9 @@ class OiloilImageTests(unittest.TestCase):
                 self.assertEqual(body['reference_image'], f'data:{mime};base64,{base64.b64encode(data).decode()}')
 
     def test_invalid_reference_and_local_output_fail_before_request(self):
-        (self.cwd / 'large.png').write_bytes(PNG + b'\0' * (2 * 1024 * 1024))
         (self.cwd / 'invalid.png').write_bytes(b'<not an image>')
         (self.cwd / 'blocked').write_text('file', encoding='utf-8')
-        for args, code in ((['--ref', 'large.png'], 2), (['--ref', 'invalid.png'], 2),
+        for args, code in ((['--ref', 'invalid.png'], 2),
                            (['--ref', 'missing.png'], 1), (['--ref', '.'], 2),
                            (['--out', 'blocked/file.png'], 1), (['--out', str(self.cwd)], 2)):
             with self.subTest(args=args):
@@ -456,18 +460,20 @@ class OiloilImageTests(unittest.TestCase):
 
     def test_definite_http_failures_do_not_create_paid_response_recovery(self):
         self.status = 400
-        self.raw = json.dumps({'error': {'message': 'size 超出上游支持范围'}})
+        self.raw = json.dumps({'error': {'message': 'size 超出支持范围'}})
         result = self.call('image', '<说明>')
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn('size 超出上游支持范围', result.stderr)
+        self.assertIn('size 超出支持范围', result.stderr)
         self.assertNotIn('不要重新生图', result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
 
         self.status = 429
+        self.raw = json.dumps({'error': {'message': '今日生图请求次数已达上限（100 次/24h）'}})
         result = self.call('image', '<说明>')
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertIn('HTTP 429', result.stderr)
+        self.assertIn('今日生图请求次数已达上限', result.stderr)
         self.assertNotIn('不要重新生图', result.stderr)
         self.assertEqual(self.recovery_files(), [])
         self.assertEqual(self.request_files(), [])
@@ -564,15 +570,194 @@ fs.open = async (file, ...args) => {
         self.assertEqual(backups[0].read_text(encoding='utf-8'), self.raw)
         self.assertIn(json.dumps(str(backups[0]), ensure_ascii=False), result.stderr)
 
-    def test_server_error_is_not_retried_and_received_data_is_retained(self):
-        self.status = 503
-        self.raw = '<provider detail>'
+    def test_default_timeouts_match_server_budget(self):
+        timeouts = self.evaluate("""console.log(JSON.stringify({
+          image: cli.parseArgs(['image', '<说明>']).opts.timeout,
+          balance: cli.parseArgs(['balance']).opts.timeout,
+          status: cli.parseArgs(['status', '00000000-0000-4000-8000-000000000000']).opts.timeout
+        }));""")
+        self.assertEqual(timeouts, {'image': 250000, 'balance': 10000, 'status': 10000})
+
+    def test_structured_5xx_known_codes_clean_up_and_never_leak_upstream(self):
+        cases = [
+            (504, 'timeout', 'oiloil 生成超时（HTTP 504），本次未收到图片且未扣费。请稍后重试。'),
+            (502, 'upstream_error', 'oiloil 服务暂时繁忙或不可用（HTTP 502），本次未收到图片且未扣费。请稍后重试。'),
+        ]
+        for status, code, expected in cases:
+            with self.subTest(status=status, code=code):
+                before = len(self.requests)
+                self.status = status
+                self.raw = json.dumps({
+                    'request_id': 'req_0123abcd',
+                    'error': {'code': code, 'message': '<upstream secret> yir zenmux openai aigocode provider'},
+                })
+                result = self.call('image', '<说明>')
+                self.assertEqual(result.returncode, 7)
+                self.assertEqual(result.stdout, '')
+                self.assertEqual(result.stderr.strip(), expected)
+                for forbidden in ('请先恢复已返回的结果', '生成响应保留', 'status', 'upstream secret', 'yir', 'zenmux', 'openai', 'aigocode', 'provider'):
+                    self.assertNotIn(forbidden, result.stderr)
+                self.assertEqual(self.recovery_files(), [])
+                self.assertEqual(self.request_files(), [])
+                self.assertEqual(len(self.requests) - before, 1)
+
+    def test_unstructured_or_unknown_5xx_keeps_status_key_without_response_file_or_leak(self):
+        cases = [
+            (503, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'unavailable', 'message': '<provider detail> aigocode'}})),
+            (500, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'timeout', 'message': '<provider detail>'}})),
+            (503, '<provider detail> yir zenmux openai'),
+            (504, '<html><body>504 Gateway Time-out <provider detail></body></html>'),
+            (504, json.dumps({'error': {'code': 'timeout', 'message': '<provider detail>'}})),
+            (504, json.dumps({'request_id': 'bad-id', 'error': {'code': 'timeout', 'message': '<provider detail>'}})),
+            (500, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'internal_error', 'message': '<provider detail>'}})),
+        ]
+        for status, raw in cases:
+            with self.subTest(status=status, raw=raw[:40]):
+                before_requests = len(self.requests)
+                before_files = set(self.request_files())
+                self.status = status
+                self.raw = raw
+                result = self.call('image', '<说明>')
+                self.assertEqual(result.returncode, 7)
+                self.assertEqual(result.stdout, '')
+                self.assertEqual(len(self.requests) - before_requests, 1)
+                key = self.requests[-1]['headers']['Idempotency-Key']
+                self.assertIn(f'HTTP {status}', result.stderr)
+                self.assertIn('暂时无法确认本次是否扣费', result.stderr)
+                self.assertIn(ACCOUNT, result.stderr)
+                self.assertIn(f'status {key}', result.stderr)
+                for forbidden in ('provider detail', 'yir', 'zenmux', 'openai', 'aigocode', '请先恢复已返回的结果', '生成响应保留'):
+                    self.assertNotIn(forbidden, result.stderr)
+                self.assertEqual(self.recovery_files(), [])
+                new_request_files = set(self.request_files()) - before_files
+                self.assertEqual(len(new_request_files), 1)
+                metadata = json.loads(new_request_files.pop().read_text(encoding='utf-8'))
+                self.assertEqual(metadata, {'endpoint': 'images', 'idempotency_key': key})
+
+    def test_400_and_429_map_known_codes_and_redact_provider_text(self):
+        self.status = 429
+        self.response_headers = {'Retry-After': '30'}
+        self.raw = json.dumps({
+            'request_id': 'req_abcdef12',
+            'error': {'code': 'rate_limit_exceeded', 'message': 'yir zenmux openai 429'},
+        })
         result = self.call('image', '<说明>')
         self.assertEqual(result.returncode, 7)
-        self.assertIn('HTTP 503', result.stderr)
-        self.assertNotIn('provider detail', result.stderr)
-        self.assertEqual(self.recovery_files()[0].read_text(encoding='utf-8'), self.raw)
-        self.assertEqual(len(self.requests), 1)
+        self.assertIn('请求过于频繁（HTTP 429）（建议 30s 后重试）', result.stderr)
+        self.assertIn('未扣费', result.stderr)
+        for forbidden in ('yir', 'zenmux', 'openai', '请先恢复已返回的结果'):
+            self.assertNotIn(forbidden, result.stderr)
+        self.assertEqual(self.recovery_files(), [])
+        self.assertEqual(self.request_files(), [])
+
+        self.response_headers = {}
+        self.raw = json.dumps({
+            'request_id': 'req_abcdef12',
+            'error': {'code': 'cost_budget_exceeded', 'message': 'zenmux budget hit'},
+        })
+        result = self.call('image', '<说明>')
+        self.assertEqual(result.returncode, 7)
+        self.assertIn('当前生图额度已达上限（HTTP 429）', result.stderr)
+        self.assertNotIn('zenmux', result.stderr)
+
+        dirty_cases = [
+            ('OpenAI rejected prompt', 'OpenAI'),
+            ('yir 上游报错', 'yir'),
+            ('zenmux 渠道限流', 'zenmux'),
+            ('上游报错', '上游'),
+            ('模型服务限流', '模型服务'),
+            ('供应商异常', '供应商'),
+            ('渠道维护中', '渠道'),
+            ('线路拥堵', '线路'),
+            ('aigocode 限流', 'aigocode'),
+            ('ZenMuxError 异常', 'ZenMuxError'),
+            ('OpenAIError 失败', 'OpenAIError'),
+            ('YirTimeout 超时', 'YirTimeout'),
+            ('Error: boom\n    at handler (/app/index.js:12:3)', 'handler'),
+        ]
+        for status, expected_code in ((400, 2), (429, 7)):
+            for dirty, marker in dirty_cases:
+                with self.subTest(status=status, dirty=dirty):
+                    self.status = status
+                    self.raw = json.dumps({'error': {'message': dirty}})
+                    result = self.call('image', '<说明>')
+                    self.assertEqual(result.returncode, expected_code)
+                    self.assertNotIn(marker, result.stderr)
+                    self.assertNotIn('/app/index.js', result.stderr)
+                    self.assertEqual(self.recovery_files(), [])
+                    self.assertEqual(self.request_files(), [])
+
+    def test_status_5xx_structured_and_unstructured_never_leak_or_leave_files(self):
+        key = '00000000-0000-4000-8000-000000000000'
+        cases = [
+            (504, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'timeout', 'message': '<upstream secret>'}})),
+            (502, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'upstream_error', 'message': 'ZenMuxError'}})),
+            (503, json.dumps({'request_id': 'req_0123abcd', 'error': {'code': 'unavailable', 'message': 'aigocode down'}})),
+            (503, '<html><provider detail></html>'),
+        ]
+        for extra_args in ((), ('--out', 'assets/recovered.png')):
+            for status, raw in cases:
+                with self.subTest(extra_args=extra_args, status=status):
+                    self.status = status
+                    self.raw = raw
+                    result = self.call('status', key, *extra_args)
+                    self.assertEqual(result.returncode, 7)
+                    self.assertEqual(result.stdout, '')
+                    self.assertIn(f'HTTP {status}', result.stderr)
+                    self.assertIn('请稍后用同一命令重试', result.stderr)
+                    self.assertIn('不要重新生图', result.stderr)
+                    for forbidden in ('未扣费', 'upstream secret', 'ZenMuxError', 'aigocode', 'provider detail', '生成响应保留', '请求信息保留'):
+                        self.assertNotIn(forbidden, result.stderr)
+                    self.assertEqual(self.recovery_files(), [])
+                    self.assertEqual(self.request_files(), [])
+
+    def test_status_and_balance_429_use_command_specific_messages(self):
+        key = '00000000-0000-4000-8000-000000000000'
+        self.status = 429
+        self.response_headers = {'Retry-After': '15'}
+        self.raw = json.dumps({
+            'request_id': 'req_abcdef12',
+            'error': {'code': 'rate_limit_exceeded', 'message': 'aigocode ZenMuxError 429'},
+        })
+
+        for extra_args in ((), ('--out', 'assets/recovered.png')):
+            with self.subTest(command='status', extra_args=extra_args):
+                result = self.call('status', key, *extra_args)
+                self.assertEqual(result.returncode, 7)
+                self.assertEqual(result.stdout, '')
+                self.assertEqual(
+                    result.stderr.strip(),
+                    'oiloil 查询请求过于频繁（HTTP 429）（建议 15s 后重试），请稍后用同一命令重试，不要重新生图。',
+                )
+                for forbidden in ('未扣费', 'aigocode', 'ZenMuxError', '请求信息保留'):
+                    self.assertNotIn(forbidden, result.stderr)
+                self.assertEqual(self.recovery_files(), [])
+                self.assertEqual(self.request_files(), [])
+
+        result = self.call('balance')
+        self.assertEqual(result.returncode, 7)
+        self.assertEqual(result.stdout, '')
+        self.assertEqual(
+            result.stderr.strip(),
+            'oiloil 余额查询过于频繁（HTTP 429）（建议 15s 后重试），请稍后重试；任务照常继续。',
+        )
+        for forbidden in ('未扣费', 'aigocode', 'ZenMuxError'):
+            self.assertNotIn(forbidden, result.stderr)
+
+    def test_status_out_disconnect_leaves_no_request_file(self):
+        key = '00000000-0000-4000-8000-000000000000'
+        self.disconnect = True
+        result = self.call('status', key, '--out', 'assets/lost.png')
+        self.assertEqual(result.returncode, 6)
+        self.assertEqual(result.stdout, '')
+        self.assertEqual(
+            result.stderr.strip(),
+            '连接 oiloil 失败或请求超时，暂时无法查询原请求状态。请检查网络后用同一命令重试；不要重新生图。',
+        )
+        for forbidden in ('原请求幂等键', '请求信息保留在', '生成响应保留'):
+            self.assertNotIn(forbidden, result.stderr)
+        self.assertEqual(self.recovery_files(), [])
+        self.assertEqual(self.request_files(), [])
 
     def test_invalid_balance_is_not_reported_as_success(self):
         for raw in ('{}', '{"balance":"93"}', '{"balance":-1}', 'null', '<invalid>'):
@@ -581,6 +766,299 @@ fs.open = async (file, ...args) => {
             self.assertEqual(result.returncode, 7)
             self.assertEqual(result.stdout, '')
 
+    def test_preferences_path_for_xdg_default_and_windows(self):
+        cases = [[{}, 'linux', '/test-user'],
+                 [{'XDG_CONFIG_HOME': '/xdg'}, 'darwin', '/test-user'],
+                 [{'APPDATA': 'C:\\roaming', 'XDG_CONFIG_HOME': 'C:\\ignored'}, 'win32', 'C:\\user'],
+                 [{}, 'win32', 'C:\\user']]
+        result = self.evaluate(f'console.log(JSON.stringify({json.dumps(cases)}.map(args => cli.preferencesPath(...args))));')
+        self.assertEqual(result, ['/test-user/.config/oil/preferences.json',
+                                  '/xdg/oil/preferences.json',
+                                  'C:\\roaming\\oil\\preferences.json',
+                                  'C:\\user\\AppData\\Roaming\\oil\\preferences.json'])
+
+    def test_pref_roundtrip_clear_idempotent_and_offline(self):
+        self.env.pop('OIL_TOKEN')
+        self.env['OIL_IMAGE_API'] = 'invalid-not-used-by-pref'
+        pref_file = self.cwd / 'config/oil/preferences.json'
+
+        # Unset when file does not exist
+        result = self.call('pref')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, '')
+        self.assertIn('unset', result.stdout)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertFalse(pref_file.exists())
+
+        # Clear when file does not exist is idempotent and does not create the file
+        result = self.call('pref', 'clear')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, '')
+        self.assertIn('unset', result.stdout)
+        self.assertFalse(pref_file.exists())
+
+        # Set oiloil
+        result = self.call('pref', 'set', 'oiloil')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stderr, '')
+        self.assertIn('oiloil', result.stdout)
+        self.assertTrue(pref_file.is_file())
+        self.assertEqual(json.loads(pref_file.read_text(encoding='utf-8')), {'image_tool': 'oiloil'})
+        if os.name == 'posix':
+            self.assertEqual(pref_file.stat().st_mode & 0o777, 0o600)
+
+        result = self.call('pref')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('oiloil', result.stdout)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+
+        # Switch to host
+        result = self.call('pref', 'set', 'host')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('host', result.stdout)
+        self.assertEqual(json.loads(pref_file.read_text(encoding='utf-8')), {'image_tool': 'host'})
+
+        result = self.call('pref')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('host', result.stdout)
+
+        # Clear removes empty preferences.json
+        result = self.call('pref', 'clear')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('unset', result.stdout)
+        self.assertFalse(pref_file.exists())
+
+        # Back to unset
+        result = self.call('pref')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('unset', result.stdout)
+
+        # No temporary files left behind and zero network requests
+        self.assertEqual(list((self.cwd / 'config/oil').glob('*.tmp')), [])
+        self.assertEqual(self.requests, [])
+
+    def test_pref_preserves_other_fields_and_recovers_from_corrupt_json(self):
+        self.env.pop('OIL_TOKEN')
+        pref_file = self.cwd / 'config/oil/preferences.json'
+        pref_file.parent.mkdir(parents=True, exist_ok=True)
+        pref_file.write_text(json.dumps({'theme': 'dark', 'nested': {'k': 1}}), encoding='utf-8')
+
+        # Unset when image_tool is absent
+        result = self.call('pref')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('unset', result.stdout)
+
+        # Set preserves existing unrelated fields
+        result = self.call('pref', 'set', 'oiloil')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(pref_file.read_text(encoding='utf-8')),
+                         {'theme': 'dark', 'nested': {'k': 1}, 'image_tool': 'oiloil'})
+
+        # Clear removes only image_tool and keeps remaining fields
+        result = self.call('pref', 'clear')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(pref_file.is_file())
+        self.assertEqual(json.loads(pref_file.read_text(encoding='utf-8')),
+                         {'theme': 'dark', 'nested': {'k': 1}})
+
+        # Corrupt or non-object JSON is safely treated as unset and recoverable
+        for raw in ('{broken', 'null', '[]', '"text"', '{"image_tool":"other"}', '{"image_tool":42}'):
+            with self.subTest(raw=raw):
+                pref_file.write_text(raw, encoding='utf-8')
+                result = self.call('pref')
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('unset', result.stdout)
+
+        pref_file.write_text('{broken', encoding='utf-8')
+        result = self.call('pref', 'set', 'host')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(pref_file.read_text(encoding='utf-8')), {'image_tool': 'host'})
+
+        pref_file.write_text('{broken', encoding='utf-8')
+        result = self.call('pref', 'clear')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse(pref_file.exists())
+        self.assertEqual(self.requests, [])
+
+    def test_pref_invalid_arguments_return_usage_error(self):
+        self.env.pop('OIL_TOKEN')
+        for args in (['pref', 'get'], ['pref', 'set'], ['pref', 'set', 'other'],
+                     ['pref', 'set', 'OILOIL'], ['pref', 'set', 'oiloil', 'extra'],
+                     ['pref', 'clear', 'extra'], ['pref', '--', 'out'],
+                     ['pref', '--timeout=1000'], ['pref', '--out=assets/a.png']):
+            with self.subTest(args=args):
+                result = self.call(*args)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('--help', result.stderr)
+        self.assertEqual(self.requests, [])
+
+    def test_pref_directory_collision_fails_cleanly_without_tmp_files(self):
+        self.env.pop('OIL_TOKEN')
+        pref_dir = self.cwd / 'config/oil/preferences.json'
+        pref_dir.mkdir(parents=True)
+        for args in (('pref',), ('pref', 'set', 'oiloil'), ('pref', 'clear')):
+            with self.subTest(args=args):
+                result = self.call(*args)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertIn('本地操作失败', result.stderr)
+        self.assertTrue(pref_dir.is_dir())
+        self.assertEqual(list(pref_dir.parent.glob('*.tmp')), [])
+        self.assertEqual(self.requests, [])
+
+    def test_pref_atomic_rename_failure_preserves_original_and_cleans_tmp(self):
+        self.env.pop('OIL_TOKEN')
+        pref_file = self.cwd / 'config/oil/preferences.json'
+        pref_file.parent.mkdir(parents=True, exist_ok=True)
+        original = json.dumps({'image_tool': 'oiloil', 'theme': 'dark'}, indent=2) + '\n'
+        pref_file.write_text(original, encoding='utf-8')
+
+        shim = self.cwd / 'fail-pref-rename.mjs'
+        shim.write_text('''import fs from 'node:fs/promises';
+const realRename = fs.rename;
+fs.rename = async (oldPath, newPath) => {
+  if (String(newPath).endsWith('preferences.json')) {
+    await fs.access(oldPath);
+    if (!String(oldPath).includes('.preferences.')) throw new Error('unexpected tmp name');
+    throw Object.assign(new Error('fixture rename failed'), { code: 'EIO' });
+  }
+  return realRename(oldPath, newPath);
+};''', encoding='utf-8')
+
+        result = self.call('pref', 'set', 'host', preload=shim)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout, '')
+        self.assertIn('本地操作失败', result.stderr)
+        self.assertNotIn('fixture rename failed', result.stderr)
+        self.assertEqual(pref_file.read_text(encoding='utf-8'), original)
+        self.assertEqual(list(pref_file.parent.glob('*.tmp')), [])
+        self.assertEqual(list(pref_file.parent.glob('.preferences.*.tmp')), [])
+        self.assertEqual(self.requests, [])
+
+    def test_pref_never_reads_or_modifies_config_json(self):
+        self.env.pop('OIL_TOKEN')
+        config = self.cwd / 'config/oil/config.json'
+        config.parent.mkdir(parents=True, exist_ok=True)
+        original = '{"token":"config-test-token","api":"https://example.invalid"}\n'
+        config.write_text(original, encoding='utf-8')
+        fixed_mtime = 1700000000_000000000
+        os.utime(config, ns=(fixed_mtime, fixed_mtime))
+        before = config.stat()
+
+        locked = os.name == 'posix' and hasattr(os, 'geteuid') and os.geteuid() != 0
+        if locked:
+            config.chmod(0o000)
+        try:
+            for args in (('pref',), ('pref', 'set', 'oiloil'), ('pref',), ('pref', 'set', 'host'), ('pref', 'clear')):
+                result = self.call(*args)
+                self.assertEqual(result.returncode, 0, result.stderr)
+        finally:
+            if locked:
+                config.chmod(0o600)
+
+        after = config.stat()
+        self.assertEqual(config.read_text(encoding='utf-8'), original)
+        self.assertEqual(after.st_mtime_ns, before.st_mtime_ns)
+        self.assertEqual(after.st_ino, before.st_ino)
+        self.assertEqual(self.requests, [])
+
+    def test_preflight_merges_pref_login_and_balance(self):
+        # 1) pref=oiloil + 已登录：单次命令合并返回偏好、登录态与余额
+        self.assertEqual(self.call('pref', 'set', 'oiloil').returncode, 0)
+        r1 = self.call('preflight', '--json')
+        self.assertEqual(r1.returncode, 0, r1.stderr)
+        data1 = json.loads(r1.stdout)
+        self.assertEqual(data1, {'pref': 'oiloil', 'logged_in': True, 'balance': {'status': 'ok', 'balance': 93}})
+        self.assertEqual(len([req for req in self.requests if req['path'] == '/v1/credits']), 1)
+
+        # 2) pref=host 时默认跳过远端余额查询（0 次 /v1/credits 请求）
+        self.requests.clear()
+        self.assertEqual(self.call('pref', 'set', 'host').returncode, 0)
+        r2 = self.call('preflight', '--json')
+        self.assertEqual(r2.returncode, 0, r2.stderr)
+        self.assertEqual(json.loads(r2.stdout), {'pref': 'host', 'logged_in': True, 'balance': {'status': 'skipped', 'reason': 'pref_host', 'balance': None}})
+        self.assertEqual(self.requests, [])
+
+        # 3) 未登录时直接返回 unauthenticated，不发起请求
+        self.assertEqual(self.call('pref', 'clear').returncode, 0)
+        no_tok = dict(self.env, OIL_TOKEN='', XDG_CONFIG_HOME=str(self.cwd / 'empty-cfg'), APPDATA=str(self.cwd / 'empty-cfg'))
+        r3 = subprocess.run([NODE, str(SCRIPT), 'preflight', '--json'], cwd=self.cwd, env=no_tok, capture_output=True, text=True, timeout=15, encoding='utf-8')
+        self.assertEqual(r3.returncode, 0, r3.stderr)
+        self.assertEqual(json.loads(r3.stdout), {'pref': 'unset', 'logged_in': False, 'balance': {'status': 'unauthenticated', 'balance': None}})
+        self.assertEqual(self.requests, [])
+
+        # 4) 文本输出与参数校验
+        self.assertEqual(self.call('pref', 'set', 'host').returncode, 0)
+        r4 = self.call('preflight')
+        self.assertEqual(r4.returncode, 0, r4.stderr)
+        self.assertIn('生图偏好：host', r4.stdout)
+        self.assertIn('已跳过', r4.stdout)
+        self.assertEqual(self.call('balance', '--json').returncode, 2)
+        self.assertEqual(self.call('preflight', 'extra').returncode, 2)
+
+
+    def test_preflight_host_image_route_matrix(self):
+        cases = [
+            ('oiloil', True, 93, 'yes', 'oiloil'),
+            ('oiloil', True, 2, 'yes', 'host'),
+            ('oiloil', True, 2, 'no', 'prompt-only'),
+            ('oiloil', False, None, 'yes', 'host'),
+            ('oiloil', False, None, 'no', 'prompt-only'),
+            ('host', True, 93, 'yes', 'host'),
+            ('host', True, 93, 'no', 'ask'),
+            ('host', True, 1, 'no', 'prompt-only'),
+            ('host', False, None, 'yes', 'host'),
+            ('host', False, None, 'no', 'prompt-only'),
+            ('unset', True, 93, 'yes', 'ask'),
+            ('unset', True, 93, 'no', 'ask'),
+            ('unset', False, None, 'yes', 'host'),
+            ('unset', False, None, 'no', 'prompt-only'),
+            ('unset', True, 1, 'yes', 'host'),
+            ('unset', True, 1, 'no', 'prompt-only'),
+        ]
+        for pref, logged, bal, host, expected in cases:
+            with self.subTest(pref=pref, logged=logged, bal=bal, host=host):
+                self.call('pref', 'clear')
+                if pref != 'unset': self.assertEqual(self.call('pref', 'set', pref).returncode, 0)
+                env = dict(self.env)
+                if not logged: env['OIL_TOKEN'] = ''
+                self.credits_balance = 93 if bal is None else bal
+                r = subprocess.run([NODE, str(SCRIPT), 'preflight', '--host-image', host, '--json'], cwd=self.cwd, env=env, capture_output=True, text=True, timeout=15, encoding='utf-8')
+                self.assertEqual(r.returncode, 0, r.stderr)
+                data = json.loads(r.stdout)
+                self.assertEqual(data['pref'], pref)
+                self.assertEqual(data.get('route'), expected, data)
+                self.assertIn('notice', data)
+                if pref == 'host' and host == 'no' and expected == 'ask':
+                    self.assertIn('未确认前不要生成', data['notice'])
+                self.credits_balance = 93
+        self.call('pref', 'set', 'oiloil')
+        r = self.call('preflight', '--host-image', 'yes')
+        self.assertIn('生图路由：oiloil', r.stdout)
+        self.assertEqual(self.call('preflight', '--host-image', 'maybe', '--json').returncode, 2)
+        self.assertEqual(self.call('balance', '--host-image', 'yes').returncode, 2)
+
+    def test_compute_route_full_matrix_via_node_import(self):
+        script = "import {computeRoute} from './scripts/oiloil-image.mjs'; const B=(b)=>({status:'ok',balance:b}); const cases=[['oiloil',true,B(93),'yes','oiloil'],['oiloil',true,B(93),'no','oiloil'],['oiloil',true,B(3),'yes','oiloil'],['oiloil',true,B(2),'yes','host'],['oiloil',true,B(2),'no','prompt-only'],['oiloil',false,null,'yes','host'],['oiloil',false,null,'no','prompt-only'],['host',true,B(93),'yes','host'],['host',true,B(93),'no','ask'],['host',true,B(1),'no','prompt-only'],['host',false,null,'yes','host'],['host',false,null,'no','prompt-only'],['unset',true,B(93),'yes','ask'],['unset',true,B(93),'no','ask'],['unset',false,null,'yes','host'],['unset',false,null,'no','prompt-only'],['unset',true,B(1),'yes','host'],['unset',true,B(1),'no','prompt-only']]; let bad=[]; for(const [p,li,b,h,exp] of cases){const got=computeRoute(p,{loggedIn:li,balance:b,hostImage:h}); if(got.route!==exp) bad.push([p,li,b,h,exp,got]); if(exp==='ask'&&li&&b&&h==='yes'&&!/pref set/.test(got.notice)) bad.push(['notice',p,got.notice]); if(exp==='host'&&p==='oiloil'&&!got.notice) bad.push(['notice-host-fallback',p]); if(p==='host'&&exp==='ask'&&!/未确认前不要生成/.test(got.notice)) bad.push(['host-ask-notice',got.notice]);} console.log(JSON.stringify(bad)); process.exit(bad.length?1:0);"
+        r = subprocess.run([NODE, '--input-type=module', '-e', script], cwd=ROOT, capture_output=True, text=True, timeout=15, encoding='utf-8')
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(json.loads(r.stdout), [])
+
+    def test_reference_transcode_failure_reports_reason_not_read_error(self):
+        import struct, zlib
+        def chunk(tag, data):
+            c = struct.pack('>I', len(data)) + tag + data
+            return c + struct.pack('>I', zlib.crc32(tag + data) & 0xffffffff)
+        png = (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', 8000, 6000, 8, 6, 0, 0, 0))
+               + chunk(b'IDAT', zlib.compress(b'\x00' + b'x'*100)) + chunk(b'tEXt', b'p\x00' + b'x'*(2*1024*1024)) + chunk(b'IEND', b''))
+        f = self.cwd / 'broken-big.png'; f.write_bytes(png)
+        env = dict(self.env, CHROME_PATH=str(self.cwd / 'no-such-chrome'))
+        result = subprocess.run([NODE, str(SCRIPT), 'image', '<改>', '--ref', str(f)], cwd=self.cwd, env=env, capture_output=True, text=True, timeout=30, encoding='utf-8')
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('自动转码失败', result.stderr, result.stderr)
+        self.assertNotIn('无法读取参考图', result.stderr)
+        self.assertEqual(self.requests, [])
 
 if __name__ == '__main__':
     unittest.main()
